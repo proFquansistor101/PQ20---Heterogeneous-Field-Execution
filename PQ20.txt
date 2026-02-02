@@ -1,0 +1,388 @@
+﻿Chapter 20
+
+Heterogeneous Field Execution
+Deterministic Co-Execution on CPU and GPU without Hardware or
+
+Driver Modification
+
+proFQuansistor
+
+Abstract
+Modern computing platforms are inherently heterogeneous, combining
+general-purpose CPUs with massively parallel accelerators such as GPUs.
+Existing execution models treat this heterogeneity as a fundamental
+architectural divide, requiring explicit scheduling, device-specific code
+paths, and synchronization mechanisms that introduce non-determinism
+and limit auditability.
+This chapter introduces Heterogeneous Field Execution, a unifying execu-
+tion model within the Quansistor Field Computing (QFC) framework in
+which CPUs and GPUs are interpreted as distinct realizations of a single
+operator field. Computation is expressed as a field of interacting opera-
+tors governed by global validity constraints, rather than as a sequence of
+instructions scheduled across devices.
+In this model, device selection is treated as a projection of the operator
+field onto different computational substrates. CPU and GPU execution
+emerge naturally from the same Field Graph without altering operator
+semantics, execution contracts, or validity conditions. Synchronization
+is enforced implicitly through field invariants, eliminating the need for
+explicit barriers, locks, or device-level coordination primitives.
+Heterogeneous Field Execution guarantees deterministic outcomes across
+CPU-only, GPU-only, and mixed CPU–GPU deployments. Execution
+traces remain reproducible and auditable, independent of scheduling
+order or hardware topology. Crucially, this is achieved without any
+modification to existing instruction sets, drivers, or accelerator runtimes,
+preserving full compatibility with established platforms such as CUDA
+and ROCm.
+
+Within Book III of the QFC Compendium, this chapter establishes the architectural foundation
+for deterministic execution across heterogeneous systems. It serves as a structural bridge between
+classical and accelerated computation in the QFC stack, enabling subsequent applications in
+artificial intelligence, compilation systems, and rendering pipelines to be expressed within a
+unified, hardware-agnostic field framework.
+
+
+
+1 Unified Field Graph
+
+Heterogeneous Field Execution is grounded in the concept of a Unified Field Graph, which
+serves as the primary structural representation of computation within the Quansistor Field
+Computing (QFC) framework. The Unified Field Graph provides a device-independent description
+of execution, abstracting away architectural distinctions between CPUs, GPUs, and other
+computational substrates.
+In contrast to traditional execution graphs, which encode explicit scheduling order and device-
+specific execution semantics, the Unified Field Graph encodes only algebraic relations between
+operators and their validity constraints. Execution order is not prescribed but emerges implicitly
+from field consistency conditions.
+
+1.1 Operator-Centric Representation
+
+The Unified Field Graph is composed of operators as its fundamental nodes. Each operator
+represents a well-defined transformation or constraint acting on the computational field. Operators
+are not associated with instruction streams, threads, or kernels, but are instead defined purely
+by their algebraic behavior and interaction rules.
+Edges in the graph represent structural relations between operators, including dependency,
+composition, and constraint coupling. These relations define the permissible interactions between
+operators without imposing a sequential evaluation order. As a result, the graph captures the
+intrinsic structure of computation independently of how it is ultimately evaluated on physical
+hardware.
+
+1.2 Device-Agnostic Semantics
+
+A defining property of the Unified Field Graph is its complete independence from execution
+devices. At the level of the graph, there is no distinction between CPU-executed and GPU-
+executed operators. All operators share identical semantic definitions and validity conditions
+regardless of their eventual evaluation substrate.
+This device-agnostic design ensures that the same Unified Field Graph can be evaluated on:
+
+• a CPU-only system,
+
+• a GPU-only system,
+
+• or a heterogeneous system combining multiple device types.
+The graph itself remains invariant across these configurations, guaranteeing semantic equivalence
+and result consistency.
+
+1.3 Implicit Execution Order
+
+Execution within a Unified Field Graph is not driven by explicit scheduling decisions. Instead,
+evaluation proceeds according to field validity. An operator becomes eligible for evaluation only
+when the local and global field constraints associated with that operator are satisfied.
+This implicit execution order eliminates the need for explicit synchronization constructs such
+as barriers or fences. Dependencies are resolved structurally through the graph topology and
+enforced by validity conditions rather than by control flow.
+
+107
+
+
+
+1.4 Field Consistency and Convergence
+
+The Unified Field Graph is evaluated through a process of progressive field relaxation. Operators
+may be evaluated in different orders across executions or across devices, but convergence is
+governed by global field invariants.
+As a consequence, variations in evaluation order do not affect the final field state. The graph
+converges deterministically to a unique valid configuration provided that the operator set and
+constraints are well-defined. This property forms the basis for deterministic execution across
+heterogeneous systems.
+
+1.5 Role within Book III
+
+Within Book III, the Unified Field Graph establishes the structural foundation for heterogeneous
+execution. It provides the common abstraction upon which CPU-only execution, GPU execution,
+and mixed CPU–GPU co-execution are unified.
+Subsequent sections build upon this graph representation to define operator placement, synchronization-
+free coordination, and deterministic execution across heterogeneous devices without modification
+to hardware or runtime environments.
+
+2 Operator Placement as Field Projection
+In Heterogeneous Field Execution, the assignment of operators to concrete execution devices is
+not treated as a scheduling or optimization problem, but as a structural projection of the Unified
+Field Graph onto available computational substrates. Operator placement emerges from field
+properties rather than from explicit control decisions.
+This approach fundamentally departs from conventional heterogeneous execution models, in
+which device placement is encoded procedurally through kernel launches, task queues, or scheduler
+directives.
+
+2.1 Projection Principle
+
+Operator placement is defined as a field projection:
+
+An operator is evaluated on a given device if and only if the projection of the field
+onto that device preserves the operator’s validity conditions and field invariants.
+
+The operator itself remains unchanged. Only the realization of its evaluation is affected by the
+projection. As a result, placement does not modify operator semantics, numerical behavior, or
+contractual constraints.
+
+2.2 Separation of Semantics and Realization
+
+A core design principle of QFC is the strict separation between:
+• operator semantics, and
+• operator realization.
+
+Semantics are defined exclusively within the Unified Field Graph and remain invariant across all
+deployments. Realization refers to the concrete evaluation of an operator on a specific device,
+such as a CPU core or a GPU execution unit.
+
+108
+
+
+
+This separation ensures that moving an operator between devices does not constitute a semantic
+change, but merely a change in projection.
+
+2.3 Locality and Structural Affinity
+
+While placement is not governed by scheduling, the field admits structural notions of locality
+and affinity. Operators that are algebraically independent or weakly coupled may be projected
+onto different devices without affecting global consistency.
+Conversely, tightly coupled operator groups naturally tend toward coherent projections, minimiz-
+ing cross-device field interactions. These tendencies are derived from the structure of the Field
+Graph itself rather than from externally imposed heuristics.
+
+2.4 Mixed-Device Field Evaluation
+
+A single Unified Field Graph may be evaluated using a mixture of projections, with some
+operators realized on CPUs and others on GPUs. Boundary operators mediate interactions
+between projections without introducing explicit synchronization points.
+From the perspective of the field, this mixed-device evaluation constitutes a single coherent
+execution. There is no notion of device-local subgraphs or partial field states; all projections
+contribute to the same global field configuration.
+
+2.5 Determinism under Projection
+
+Because operator placement does not alter semantics or constraints, different projection choices
+lead to identical final field states. The order and location of evaluation may vary, but convergence
+is governed solely by field validity.
+This guarantees that heterogeneous execution remains deterministic and reproducible across
+different hardware configurations, provided that the set of operators and their relations remain
+unchanged.
+
+2.6 Role within Heterogeneous Execution
+
+Operator placement as field projection provides the mechanism by which heterogeneous hardware
+is incorporated into the QFC execution model. It bridges the abstract Unified Field Graph
+with concrete computational resources while preserving determinism, auditability, and hardware
+independence.
+The following section builds on this projection mechanism to eliminate explicit synchronization
+by enforcing consistency through field invariants alone.
+
+3 Synchronization without Barriers
+Conventional heterogeneous execution models rely on explicit synchronization mechanisms to
+coordinate computation across devices. Barriers, locks, fences, and atomic operations are used to
+enforce ordering and consistency between concurrently executing components. While effective,
+these mechanisms introduce complexity, non-determinism, and performance variability.
+Heterogeneous Field Execution eliminates the need for explicit synchronization by enforcing
+consistency at the level of the computational field itself. Coordination emerges from field validity
+rather than from control primitives.
+
+109
+
+
+
+3.1 Field Validity as a Synchronization Mechanism
+
+In the QFC execution model, each operator is associated with a set of validity conditions that
+specify the required state of the field for evaluation to occur. An operator may only be evaluated
+when these conditions are satisfied.
+This rule implicitly enforces all necessary dependencies between operators. Rather than waiting on
+a barrier or acquiring a lock, an operator simply remains unevaluated until the field configuration
+permits its execution.
+
+3.2 Elimination of Global Barriers
+
+Global barriers impose artificial synchronization points that force unrelated computations to wait
+for one another. In a Unified Field Graph, such barriers are unnecessary and counterproductive.
+Because operators are evaluated independently subject to field constraints, no global synchro-
+nization points are required. Each operator progresses according to local and global field validity,
+allowing maximal concurrency without sacrificing correctness.
+
+3.3 Local Consistency and Global Coherence
+
+Field-based synchronization distinguishes between local consistency and global coherence. Local
+consistency ensures that an operator’s immediate dependencies are satisfied, while global coherence
+ensures that the overall field remains valid.
+These properties are enforced structurally through the Unified Field Graph. There is no need
+to encode synchronization logic explicitly, as consistency is an inherent property of the field
+representation.
+
+3.4 Progress without Ordering Guarantees
+
+Execution in a field-based model does not rely on fixed ordering guarantees. Operators may be
+evaluated in different orders across executions or across devices, depending on projection and
+availability.
+Despite this variability, the final field state remains invariant. Progress is defined not by stepwise
+advancement through a program, but by convergence toward a valid field configuration.
+
+3.5 Deterministic Convergence
+
+The absence of explicit synchronization does not imply indeterminacy. On the contrary, by
+removing scheduling artifacts and control-dependent ordering, field-based execution strengthens
+determinism.
+Given a fixed Unified Field Graph and identical initial conditions, execution converges determin-
+istically to the same final field state, regardless of evaluation interleaving or device topology.
+
+3.6 Implications for Heterogeneous Systems
+
+Synchronization without barriers enables efficient and deterministic coordination across het-
+erogeneous devices. CPUs and GPUs may evaluate operators concurrently without explicit
+coordination, as long as field validity is preserved.
+
+110
+
+
+
+This property is essential for scalable heterogeneous execution, providing both high concurrency
+and strong correctness guarantees without relying on fragile synchronization constructs.
+
+4 Deterministic CPU–GPU Co-Execution
+
+Heterogeneous Field Execution enables CPUs and GPUs to participate in a single coherent
+computation without introducing non-determinism. Rather than coordinating distinct execution
+domains, CPU and GPU evaluation are unified through their participation in the same operator
+field.
+This section formalizes deterministic co-execution as a direct consequence of field semantics
+rather than as a special synchronization protocol.
+
+4.1 GPU as a Field Region
+
+Within the QFC framework, the GPU is not treated as an external accelerator invoked by the
+CPU. Instead, it is interpreted as a high-density evaluation region of the Unified Field Graph.
+Operators projected onto the GPU are evaluated as batches, leveraging the device’s parallelism
+while preserving operator semantics. GPU kernels are therefore understood as realizations of
+operator sets rather than as independent imperative programs.
+
+4.2 Symmetric Participation of CPU and GPU
+
+CPU and GPU participate symmetrically in field evaluation. Neither device acts as a controller
+or coordinator for the other. Both evaluate operators when field validity permits, contributing to
+the same global field state.
+This symmetry eliminates master–worker execution patterns and prevents control-flow asymme-
+tries from introducing execution bias or non-deterministic behavior.
+
+4.3 Device-Independent Semantics
+
+All operators share identical semantic definitions regardless of their execution device. Numerical
+behavior, validity conditions, and interaction rules are preserved across projections.
+As a result, relocating an operator from CPU to GPU or vice versa does not constitute a semantic
+transformation. The operator remains the same element of the field, differing only in the physical
+realization of its evaluation.
+
+4.4 Deterministic Outcome across Projections
+
+Because field invariants govern convergence, different projection strategies yield identical final
+field states. Variations in execution order, batching, or device assignment do not affect correctness
+or numerical results.
+This property holds for CPU-only, GPU-only, and mixed CPU–GPU deployments, establishing
+deterministic behavior as an intrinsic property of the field rather than a contingent property of
+the execution environment.
+
+111
+
+
+
+4.5 Reproducibility and Auditability
+
+Deterministic co-execution enables complete reproducibility across heterogeneous platforms.
+Execution traces may differ in temporal structure but remain equivalent in terms of operator
+evaluations and resulting field states.
+This makes heterogeneous executions fully auditable and suitable for scientific computation,
+regulated environments, and long-term verification workflows.
+
+4.6 Position within Heterogeneous Field Execution
+
+Deterministic CPU–GPU co-execution represents the operational realization of the Unified Field
+Graph across heterogeneous substrates. It confirms that heterogeneity affects only evaluation
+density and performance characteristics, not computational meaning or outcome.
+The following section addresses how this model can be deployed on existing hardware and software
+stacks without modification.
+
+5 Zero-Driver-Change Deployment
+A central requirement of Heterogeneous Field Execution is deployability on existing computing
+platforms without modification to hardware, instruction sets, or device drivers. The field
+execution model is explicitly designed to operate above current runtime stacks while preserving
+full compatibility with established software ecosystems.
+This section describes how deterministic CPU–GPU co-execution is realized without altering
+operating systems, drivers, or accelerator firmware.
+
+5.1 Field Runtime as a Compatibility Layer
+
+The Field Runtime is positioned as a compatibility layer between application logic and existing
+execution backends. It interfaces with standard CPU execution environments and GPU runtimes
+such as CUDA, ROCm, or OpenCL without requiring extensions or modifications.
+From the perspective of the underlying runtime, field execution appears as conventional workloads.
+The Field Runtime does not expose new device semantics, instruction formats, or scheduling
+primitives to the hardware.
+
+5.2 Preservation of Existing Execution Models
+
+Existing execution models remain intact. CPU cores execute standard instruction streams, and
+GPUs execute conventional kernels. The Field Runtime interprets these executions as realizations
+of operator evaluations within the Unified Field Graph.
+No assumptions are made about kernel structure, warp scheduling, or execution order. Deter-
+minism is achieved at the field level rather than by constraining low-level execution behavior.
+
+5.3 Non-Invasive Integration
+
+Because the Field Runtime operates entirely in user space, deployment does not require ad-
+ministrative privileges, driver patching, or specialized hardware support. Standard toolchains,
+compilers, and profiling tools remain usable without modification.
+
+112
+
+
+
+This non-invasive integration enables incremental adoption of field-based execution within existing
+codebases and infrastructures.
+
+5.4 Portability across Platforms
+
+Zero-driver-change deployment ensures that the same Unified Field Graph can be executed across
+a wide range of platforms, including:
+
+• commodity desktop systems,
+• high-performance computing clusters,
+• cloud-based heterogeneous environments.
+
+Portability is achieved by isolating hardware-specific concerns within projection and realization
+layers, while preserving a unified semantic model at the field level.
+
+5.5 Long-Term Stability and Evolution
+
+By avoiding dependencies on hardware modifications or proprietary driver extensions, Het-
+erogeneous Field Execution remains resilient to changes in hardware generations and vendor
+ecosystems.
+New accelerators and execution substrates can be incorporated by introducing additional projec-
+tion mechanisms, without altering existing operator definitions or field semantics.
+
+5.6 Completion of the Heterogeneous Execution Model
+
+Zero-driver-change deployment completes the heterogeneous field execution model by demon-
+strating that determinism, auditability, and hardware independence are achievable on today’s
+platforms.
+Together with Unified Field Graphs, field-based operator projection, synchronization-free coordi-
+nation, and deterministic co-execution, this deployment model establishes Heterogeneous Field
+Execution as a practical and immediately deployable foundation within the Quansistor Field
+Computing stack.
+
+113
